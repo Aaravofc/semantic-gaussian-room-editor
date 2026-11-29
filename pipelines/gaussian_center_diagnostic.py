@@ -124,7 +124,7 @@ def center_projection_mask(
 def evaluate_projection(
     splat_path: Path, transforms_path: Path, reference_manifest_path: Path,
     output_dir: Path, *, convention: str = "nerfstudio_opengl",
-    max_views: int | None = None,
+    max_views: int | None = None, object_splat: bool = False,
 ) -> dict:
     """Score a class-level center projection against explicitly listed references."""
     import numpy as np
@@ -157,11 +157,14 @@ def evaluate_projection(
 
     ply = PlyData.read(str(splat_path))
     vertex = ply["vertex"].data
-    required = {"x", "y", "z", "semantic_label_id"}
+    required = {"x", "y", "z"} | (set() if object_splat else {"semantic_label_id"})
     if not required.issubset(vertex.dtype.names or []):
-        raise ValueError(f"Labeled PLY missing fields: {sorted(required - set(vertex.dtype.names or []))}")
+        raise ValueError(f"PLY missing fields: {sorted(required - set(vertex.dtype.names or []))}")
     xyz = np.column_stack([vertex[k] for k in ("x", "y", "z")])
-    labels = np.asarray(vertex["semantic_label_id"], dtype=np.int64)
+    # Object-specific splat exports have no semantic class field. Their entire
+    # point set represents one target; use class ID 0 in the reference manifest.
+    labels = (np.zeros(len(xyz), dtype=np.int64) if object_splat
+              else np.asarray(vertex["semantic_label_id"], dtype=np.int64))
     if not len(xyz):
         raise ValueError("Labeled PLY has no Gaussian vertices")
 
@@ -173,6 +176,8 @@ def evaluate_projection(
     for entry in entries:
         frame_key = str(entry["frame_key"])
         label = int(entry["label_id"])
+        if object_splat and label != 0:
+            raise ValueError("Object-only splats require reference label_id 0")
         key = (frame_key, label)
         if key in seen:
             raise ValueError(f"Repeated frame/label reference {key}")
@@ -211,6 +216,7 @@ def evaluate_projection(
     report = {
         "schema": "gaussian_center_projection_diagnostic.v1",
         "method": "nearest-center z-buffer, one-pixel-per-center; not Gaussian rendering",
+        "geometry_mode": "single_object_export" if object_splat else "class_labeled_scene",
         "inputs": {"splat": str(splat_path), "transforms": str(transforms_path),
                    "references": str(manifest_path), "camera_convention": convention},
         "summary": {"views": len(per_view),
@@ -232,11 +238,14 @@ def main() -> None:
     parser.add_argument("--transforms", type=Path, required=True)
     parser.add_argument("--references", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--object-splat", action="store_true",
+                        help="Treat all points in an object-only PLY as target class ID 0")
     parser.add_argument("--camera-convention", choices=("nerfstudio_opengl", "opencv"),
                         default="nerfstudio_opengl")
     args = parser.parse_args()
     result = evaluate_projection(args.labeled_splat, args.transforms, args.references,
-                                 args.output_dir, convention=args.camera_convention)
+                                 args.output_dir, convention=args.camera_convention,
+                                 object_splat=args.object_splat)
     print(json.dumps(result["summary"], indent=2))
 
 
