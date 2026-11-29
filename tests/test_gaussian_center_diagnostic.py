@@ -111,5 +111,38 @@ class GaussianDiagnosticTests(unittest.TestCase):
             self.assertTrue((output / "gaussian_center_diagnostic.json").exists())
 
 
+    def test_object_only_unlabeled_ply(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            vertices = np.array(
+                [(0.0, 0.0, -2.0)],
+                dtype=[("x", "f4"), ("y", "f4"), ("z", "f4")],
+            )
+            ply = root / "object.ply"
+            PlyData([PlyElement.describe(vertices, "vertex")]).write(str(ply))
+            (root / "transforms.json").write_text(json.dumps({
+                "fl_x": 2, "fl_y": 2, "cx": 2, "cy": 2,
+                "frames": [{"file_path": "frame_000001.png",
+                            "transform_matrix": self.identity}],
+            }), encoding="utf-8")
+            truth = np.zeros((5, 5), dtype=np.uint8)
+            truth[2, 2] = 255
+            Image.fromarray(truth, "L").save(root / "truth.png")
+            (root / "refs.json").write_text(json.dumps({
+                "schema": "gaussian_class_reference_manifest.v1",
+                "entries": [{"frame_key": "frame_000001", "label_id": 0,
+                             "mask_path": "truth.png"}],
+            }), encoding="utf-8")
+            result = evaluate_projection(
+                ply, root / "transforms.json", root / "refs.json", root / "report",
+                object_splat=True,
+            )
+            self.assertEqual(result["summary"]["mean_iou_on_present_views"], 1.0)
+            self.assertEqual(result["geometry_mode"], "single_object_export")
+            with self.assertRaisesRegex(ValueError, "missing fields"):
+                evaluate_projection(ply, root / "transforms.json",
+                                    root / "refs.json", root / "failed")
+
+
 if __name__ == "__main__":
     unittest.main()
