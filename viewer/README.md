@@ -1,17 +1,24 @@
-# Browser Editor
+# Experimental Browser Viewer (Unreliable)
 
-The viewer renders one canonical Gaussian Splat and overlays semantic object proxies in the
-same coordinate system.
+**Status: experimental, not a supported or reliably working project outcome.**
 
-## Hosted demo
+This folder contains a Three.js and Gaussian-rendering browser prototype. It attempts to display a canonical splat with semantic proxies and supports proxy/scene controls, but its current behavior is unreliable. It should not be used as evidence of working object-level editing or as the primary demonstration of the project.
 
-Open <https://aaravofc.github.io/semantic-gaussian-room-editor/>. The hosted version loads the
-bundled synthetic room and keeps saved edit state in the visitor's browser. It does not upload
-data or require a backend.
+The core research project is the Python reconstruction, segmentation, multiview semantic association, and constrained-training workflow described in the [main README](../README.md).
 
-## Run the checked-in demo
+## What the prototype is designed to do
 
-From the repository root:
+- Display a reconstructed Gaussian scene and accompanying semantic proxies.
+- Filter semantic overlays and apply transformations to proxies or the displayed scene.
+- Store proxy edit state without rewriting the underlying Gaussian scene.
+
+**Important:** moving, removing, or restoring a proxy does not modify the object's member Gaussians. A proxy interaction can appear successful without achieving real object isolation or editing.
+
+## Existing synthetic demo (for debugging only)
+
+The repository includes a synthetic scene. A hosted experimental build may be accessible at <https://aaravofc.github.io/semantic-gaussian-room-editor/>, but it is **not a validated project demo**.
+
+To inspect the local prototype from the repository root:
 
 ```bash
 node viewer/server.js \
@@ -20,30 +27,8 @@ node viewer/server.js \
   --output "$PWD/demo/scan_demo/scene_edit_state.json"
 ```
 
-Open <http://127.0.0.1:5177/viewer/>.
+Then open <http://127.0.0.1:5177/viewer/>. Modules are loaded from external CDNs, requiring an internet connection. Results may fail or be visually incorrect.
 
-The viewer imports pinned Three.js and Gaussian viewer modules from `unpkg.com`, so its first
-load requires internet access.
+Expected inputs can include `splat_labeled.ply`, `splat.ply`, `semantic_scene_manifest.json`, `object_bounding_boxes.json`, and an optional colored point-cloud diagnostic.
 
-## Expected inputs
-
-The server accepts files directly in `--data-root` or in its scan subdirectories:
-
-```text
-splat_labeled.ply                  preferred canonical scene
-splat.ply                          fallback Gaussian scene
-semantic_scene_manifest.json      semantic metadata
-object_bounding_boxes.json        editable proxies
-combined_objects_semantic_colored.ply  optional diagnostic overlay
-```
-
-## Editing contract
-
-- Scene visibility controls the canonical Gaussian Splat.
-- Proxy, box, and label controls affect the semantic overlay.
-- Move, rotate, and scale update either the selected proxy or the whole displayed scene.
-- Remove/restore is non-destructive and changes the saved proxy state only.
-- Save writes the configured `scene_edit_state.json` file.
-
-Proxy transforms do not rewrite individual Gaussians. True object editing requires stable
-per-Gaussian instance membership and group transforms.
+The viewer remains in version control for possible future debugging and experiments; it is not part of the principal research claims.

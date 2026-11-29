@@ -1,168 +1,92 @@
-# Semantic Gaussian Room Editor
+# Semantic 3D Room Reconstruction and Object Segmentation
 
-An end-to-end research prototype for reconstructing an indoor scene as one coherent 3D
-Gaussian Splat, tracking objects across video frames, attaching multiview semantic evidence,
-and inspecting the resulting scene in a browser editor.
+**Research prototype exploring how to attach consistent object-level semantics to a reconstructed indoor 3D Gaussian scene.**
+
+3D Gaussian Splatting can reconstruct the appearance of a room from registered images, but the representation does not automatically identify which Gaussians belong to a chair, table, wall, or other object. This project investigates a practical bridge between **scene reconstruction**, **multiview object segmentation**, and **Gaussian-level semantic evidence**.
+
+The goal is object-aware 3D scene understanding, **not** a finished room editor.
+
+## Research question
+
+Can 2D masks tracked across multiple camera views be associated with a shared 3D Gaussian reconstruction to identify objects while preserving the quality of the underlying scene?
+
+The prototype uses:
+1. **Reconstruction:** register views, estimate camera poses, and train one full-room Gaussian Splat using Nerfstudio.
+2. **Segmentation:** detect objects with Grounding DINO, propagate instances with SAM 2.1, and estimate structural masks.
+3. **Multiview association:** project Gaussians into accepted masks, collect visibility- and overlap-aware evidence, and retain uncertain or unknown labels.
+4. **Object-isolation experiments:** modify Splatfacto training with mask-aware foreground/background terms and geometric containment constraints. These are experiments, not proven improvements.
 
 ![Pipeline architecture](docs/architecture.svg)
 
-**[Launch the live interactive demo](https://aaravofc.github.io/semantic-gaussian-room-editor/)**
+## Where the project stands
 
-The hosted demo opens directly in a browser and uses a privacy-safe synthetic room. No install,
-GPU, account, or uploaded room capture is required.
+| Component | Status | Relevant files |
+| --- | --- | --- |
+| Full-room Gaussian reconstruction and export | Implemented workflow; real-scene results depend on capture and training setup | `reconstruction.ipynb` |
+| Grounding DINO detection and SAM 2.1 tracking | Implemented pipeline; quality depends on masks and occlusions | `segmentation.ipynb`, `pipelines/tracked_segmentation.py` |
+| Multiview semantic evidence and scene metadata | Implemented workflow; not a validated accuracy claim | `pipeline.ipynb` |
+| Constrained Gaussian training | Experimental implementation; controlled comparison outstanding | `object_splat_batch_pipeline.ipynb`, `pipelines/object_constrained_splatfacto.py` |
+| Browser-based proxy editing | Experimental and currently unreliable; not a supported project result | `viewer/` |
 
-The central design choice is to keep appearance, geometry, and semantic evidence in one room
-coordinate system. Object masks and labels annotate the existing Gaussians instead of replacing
-the successful room reconstruction with independently normalized meshes.
+**Evidence caveat:** The checked-in `research/experiment_registry.csv` has no experiment rows. This repository does **not** demonstrate a quantified improvement over a baseline or validated generalization across rooms.
 
-## What is implemented
+## How to explore the pipeline
 
-- Monolithic room reconstruction and Gaussian Splat export through Nerfstudio.
-- Hierarchical open-vocabulary detection with Grounding DINO.
-- Persistent instance propagation with SAM 2.1.
-- Separate wall, floor, and ceiling segmentation.
-- Footprint-aware multiview semantic evidence on Gaussian centers.
-- A custom Splatfacto variant with foreground/background alpha losses, silhouette-gated
-  densification, visual-hull support, and ellipsoid containment.
-- A Three.js viewer for semantic filtering, object-proxy transforms, removal/restoration, and
-  non-destructive edit-state persistence.
-- Contract tests covering segmentation logic, notebook integrity, recovery behavior, and the
-  custom training method.
+The primary workflow is split into Google Colab notebooks:
 
-## Try the privacy-safe demo
+1. `reconstruction.ipynb` — register frames, train one coherent room splat, export `splat.ply`.
+2. `segmentation.ipynb` — detect and track objects, generate structural masks, and audit segmentation.
+3. `pipeline.ipynb` — associate masks with the room's Gaussians and export semantic metadata.
+4. `object_splat_batch_pipeline.ipynb` — investigate constrained object-specific Gaussian training.
 
-The repository contains a small **synthetic** Gaussian room. It does not contain a real room
-capture, private images, or model checkpoints.
+The maintained Python logic is in `pipelines/`; `scripts/` contains notebook builders, migration/compatibility utilities, and synthetic-data generation. This is a research workflow with GPU and checkpoint requirements, **not** a one-command turnkey pipeline.
 
-Requirements: Node.js 18+ and an internet connection for the viewer's pinned Three.js modules.
-
-For the fastest preview, use the
-[hosted GitHub Pages demo](https://aaravofc.github.io/semantic-gaussian-room-editor/). Edits made
-there are saved only in the visitor's browser. To run the same viewer with file-backed edit-state
-persistence, use the local server:
-
-```bash
-node viewer/server.js \
-  --data-root "$PWD/demo/scan_demo" \
-  --scan scan_demo \
-  --output "$PWD/demo/scan_demo/scene_edit_state.json"
-```
-
-Open <http://127.0.0.1:5177/viewer/>. Select an object, switch among move/rotate/scale, filter
-by label, or save a proxy edit. Regenerate the deterministic demo at any time:
-
-```bash
-python scripts/generate_synthetic_demo.py
-```
-
-See [the demo recording guide](docs/DEMO.md) for a suggested portfolio clip.
-
-## Pipeline
-
-```text
-room video
-├── camera registration + one full-room Gaussian Splat
-└── anchor detections + persistent masks + structural layout
-                         │
-                         ▼
-             multiview semantic evidence
-                         │
-                         ▼
-          semantic Gaussian scene + proxy editor
-```
-
-The primary notebooks are designed for Google Colab:
-
-1. `reconstruction.ipynb` registers frames, trains the full-room scene, and exports `splat.ply`.
-2. `segmentation.ipynb` detects persistent instances, propagates masks, predicts structural
-   masks, and runs the audit stage.
-3. `pipeline.ipynb` projects Gaussian centers and footprints into accepted masks and exports
-   semantic metadata and viewer proxies.
-4. `object_splat_batch_pipeline.ipynb` runs the object-constrained Gaussian experiment across
-   qualifying volumetric instances.
-
-The maintained Python implementations live in `pipelines/`. Notebook-update and recovery
-utilities live in `scripts/`.
-
-## Development checks
-
-The contract suite intentionally runs without downloading GPU dependencies:
-
-```bash
-python -m unittest discover -s tests -v
-node --check viewer/server.js
-node --check viewer/main.js
-```
-
-The heavier environments are separated by task:
-
-```bash
-pip install -r requirements-segmentation.txt
-pip install -r requirements-object-splat.txt
-```
-
-Install a CUDA-compatible PyTorch build first. The tested object-splat stack uses Python 3.11
-or 3.12, NumPy 1.26.4, Nerfstudio 1.1.5, and a GPU. The segmentation notebook installs Meta's
-official SAM 2 repository and its checkpoint explicitly.
-
-For direct execution of the tracked segmentation module, copy
-`configs/segmentation.example.json`, replace its absolute paths, then run stages in order:
+For segmentation experiments, copy `configs/segmentation.example.json`, update the local absolute paths, then run:
 
 ```bash
 python -m pipelines.tracked_segmentation --config configs/segmentation.json --stage validate
 python -m pipelines.tracked_segmentation --config configs/segmentation.json --stage all
 ```
 
-## Repository map
+The larger environments are separated by task:
 
-```text
-pipelines/     maintained segmentation and custom Gaussian-training code
-viewer/        dependency-light Node server and Three.js editor
-tests/         fast behavioral and notebook-contract tests
-scripts/       notebook builders, migration patches, and demo generation
-demo/          synthetic publishable viewer data
-docs/          architecture, roadmap, and demo guide
-research/      hypotheses, evaluation protocol, and empty result registry
-*.ipynb        self-contained Colab workflows
+```bash
+pip install -r requirements-segmentation.txt
+pip install -r requirements-object-splat.txt
 ```
 
-## Current limitations
+Install a compatible CUDA-enabled PyTorch build first. The object-splat environment targets Python 3.11/3.12, NumPy 1.26.4 and Nerfstudio 1.1.5; SAM 2.1 requires its upstream repository and weights. Exact compatibility depends on the GPU/runtime.
 
-This is a research prototype, not a production room editor.
+## Tests
 
-- Object transforms currently change semantic proxy metadata; they do not transform the
-  underlying member Gaussians.
-- The checked-in experiment registry is intentionally empty. The repository does not claim a
-  quantitative improvement over prior methods.
-- Full training requires a CUDA GPU and large external checkpoints.
-- Results currently represent a single-room development workflow; broader generalization has
-  not been established.
-- Gaussian-level instance membership, true object transforms, background completion, and
-  calibrated evaluation remain active research milestones.
+Fast tests exercise contracts and selected behaviors without downloading the full GPU model stack:
 
-See [the Gaussian-native architecture](docs/GAUSSIAN_SEMANTIC_ARCHITECTURE.md),
-[product roadmap](docs/PRODUCT_ROADMAP.md), and [research plan](research/RESEARCH_PLAN.md).
+```bash
+python -m unittest discover -s tests -v
+```
 
-## Data and privacy
+These tests do **not** establish end-to-end reconstruction quality, object segmentation accuracy, or improvements in background separation. See [research/EXPERIMENT_PROTOCOL.md](research/EXPERIMENT_PROTOCOL.md) and [research/OBJECT_SPLAT_EXPERIMENT_PROTOCOL.md](research/OBJECT_SPLAT_EXPERIMENT_PROTOCOL.md) for the proposed evaluation procedure.
 
-Real captures, scans, checkpoints, and generated training outputs are excluded by `.gitignore`.
-Before publishing any replacement demo, verify that you own the capture and are comfortable
-disclosing both its appearance and spatial layout. Store large authorized assets in a GitHub
-Release or an external object store rather than normal Git history.
+## Outputs and examples
 
-## Responsible project description
+The `demo/scan_demo/` folder contains **synthetic** scene files created with `scripts/generate_synthetic_demo.py`. They are useful for checking output formats and visual inspection, **not** evidence of performance on a captured room.
 
-A concise, accurate resume bullet and application paragraph are available in
-[PROJECT_SUMMARY.md](PROJECT_SUMMARY.md). Until controlled evaluation is complete, describe the
-system as an implemented prototype rather than claiming accuracy improvements or production
-object editing.
+The repository can export Gaussian scenes and semantic metadata; see [the architecture document](docs/GAUSSIAN_SEMANTIC_ARCHITECTURE.md) for details on confidence, view support, and unknown labels.
 
-## Acknowledgements
+## Limitations and next experiments
 
-This project builds on Nerfstudio/Splatfacto, Grounding DINO, Meta SAM 2.1, SegFormer, Three.js,
-and `@mkkellogg/gaussian-splats-3d`. Those projects retain their own licenses and model terms.
+- Masks can be inconsistent across viewpoints and under occlusion; votes can assign background Gaussians to foreground objects.
+- Confidence, segmentation completeness, and leakage have not yet been systematically evaluated on held-out real-room views.
+- The constrained Splatfacto implementation is a hypothesis under investigation, not a demonstrated performance gain.
+- Stable Gaussian-level object membership and actual object transforms are future work.
+- The browser [viewer](viewer/README.md) is retained as an **experimental prototype**. It performs proxy/scene-level operations, not reliable edits to individual Gaussian objects. It is **not** the central project deliverable.
 
-## License
+**Suggested next milestone:** freeze a real-room test capture and camera split, curate reference masks, render semantic results from held-out viewpoints, and report IoU, completeness, and foreground/background leakage for a baseline and constrained method. Record completed runs and failures in the experiment registry.
 
-Original code in this repository is released under the [MIT License](LICENSE). External models,
-checkpoints, datasets, and dependencies are governed by their respective licenses.
+See [research/RESEARCH_PLAN.md](research/RESEARCH_PLAN.md) and [docs/PRODUCT_ROADMAP.md](docs/PRODUCT_ROADMAP.md) for longer-term ideas, clearly separate from demonstrated results.
+
+## Data, attribution, and license
+
+Real room captures, scans, checkpoints, and training outputs should not be committed unless sharing is authorized. The bundled demo is synthetic. The implementation builds on Nerfstudio/Splatfacto, Grounding DINO, Meta SAM 2.1, SegFormer, and optional viewer dependencies; their respective licenses and model terms apply.
+
+Original repository code is available under the [MIT License](LICENSE).
