@@ -35,7 +35,7 @@ def source_cell() -> str:
             f"_module = types.ModuleType({name!r})",
             "_module.__package__ = 'pipelines'",
             f"sys.modules[{name!r}] = _module",
-            f"exec({source!r}, _module.__dict__)",
+            f"exec({json.dumps(source)}, _module.__dict__)",
         ])
     pieces.extend([
         "from pipelines.gaussian_center_diagnostic import evaluate_projection",
