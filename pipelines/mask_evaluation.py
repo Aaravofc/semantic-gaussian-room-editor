@@ -94,7 +94,11 @@ def evaluate_directory(pred_dir: Path, reference_dir: Path, threshold: int = 127
         prediction = _read_binary_png(predictions[name], threshold)
         reference = _read_binary_png(references[name], threshold)
         result = score_binary_masks(prediction, reference)
-        rows.append({"view": name, **result})
+        shape = f"{len(reference)}x{len(reference[0])}:".encode()
+        reference_sha = hashlib.sha256(
+            shape + bytes(int(bool(p)) for row in reference for p in row)
+        ).hexdigest()
+        rows.append({"view": name, "reference_sha256": reference_sha, **result})
 
     present = [row for row in rows if row["reference_present"]]
     def mean(key: str):
