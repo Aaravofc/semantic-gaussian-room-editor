@@ -92,6 +92,35 @@ The embedding is synchronized with the maintained Python implementations
 using `python scripts/sync_projection_notebook.py`; CI checks that the
 notebook and sources agree.
 
+## Object-only splat exports and controlled ablation
+
+The object-training notebook can now run a **matched stock versus constrained
+experiment**. Set `RUN_CONTROLLED_ABLATION = True` in
+`object_splat_batch_pipeline.ipynb`. This runs both the stock
+`masked_baseline` and `ellipsoid_constrained` variants, using a distinct
+batch ID from normal production-style runs. This option performs real training;
+it is **not** executed by CI and requires your own configured GPU/room data.
+
+An exported *single-object* splat may have `x,y,z` but no semantic label
+field. For a qualitative center-projection check, run the same command as
+above with `--object-splat`. Its reference manifest entries must use
+`"label_id": 0` because every Gaussian belongs to that one object.
+
+Run the stock and constrained exports independently with the same held-out
+reference masks and their correct registered camera coordinate system. Then
+compare the two JSON reports with
+`python -m pipelines.compare_mask_experiments`. The comparison checks stable
+view identifiers, reference foreground counts, and SHA-256 reference hashes.
+
+**Coordinate warning:** use camera poses appropriate for each exported PLY.
+Do not assume a Nerfstudio output is still in raw room coordinates if the
+dataparser applied additional normalization. Verify the exported geometry
+and transforms in a diagnostic view before interpreting any metric.
+
+A lower or higher sparse-center IoU cannot establish that one Splatfacto
+training method is visually better. Full Gaussian opacity-rendered masks and
+held-out RGB fidelity are required for such a claim.
+
 ## Comparison and interpretation
 
 You may compare two runs against identical references:
