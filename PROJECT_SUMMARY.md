@@ -1,39 +1,31 @@
-# Portfolio and Application Summary
+# Project Summary
+
+## Project title
+Semantic 3D Room Reconstruction and Object Segmentation
+
+## Core idea
+3D Gaussian Splatting can reconstruct an indoor scene, but a visual reconstruction alone does not provide reliable object identities. This project explores associating object masks across registered camera views with Gaussians in one shared room reconstruction, with follow-on experiments to improve object/background separation.
 
 ## One-line description
+An experimental computer vision pipeline combining indoor 3D Gaussian reconstruction, tracked multiview object masks, and semantic evidence attached to the reconstructed scene.
 
-A research prototype that reconstructs an indoor scene as one coherent 3D Gaussian Splat,
-tracks objects across video frames, attaches multiview semantic evidence to the scene, and
-exposes semantic proxies in an interactive browser editor.
+## Resume-ready bullets
+- Developed a prototype for reconstructing indoor scenes from registered images and associating individual object labels with a shared 3D Gaussian representation.
+- Integrated Grounding DINO detection and SAM 2.1 mask propagation with visibility- and overlap-aware multiview semantic association.
+- Implemented experimental foreground/background and geometric containment constraints in a Splatfacto training variant to investigate object isolation.
 
-## Resume bullet
+## Application description
+I am exploring how to turn a visually reconstructed room into an object-aware 3D representation. I use a full-room Gaussian Splat as the shared scene, track object masks across camera views with Grounding DINO and SAM 2.1, and aggregate evidence to label Gaussians while leaving uncertain assignments unknown. I also implemented an experimental Splatfacto variant to study separation between objects and background. The main next step is controlled evaluation on held-out room views; I am not yet claiming measurable improvement over a baseline.
 
-Built a semantic 3D room reconstruction prototype combining Gaussian Splatting,
-open-vocabulary detection, multi-frame segmentation, and a browser scene editor; implemented
-persistent object tracking, multiview semantic fusion, and object-constrained Gaussian training.
+## What to demonstrate
+- The same coordinate frame used for camera registration, scene reconstruction, and semantic association.
+- Examples of accepted and rejected masks, including occlusion or label disagreement.
+- Semantic assignments with confidence and supporting-view information, plus cases of leakage or missing objects.
+- Baseline-versus-constrained training results **only when reproducible measurements and comparisons exist**.
 
-## Short application description
+## Claims to avoid
+- Reliable browser-based object editing or actual Gaussian object transforms.
+- Established segmentation accuracy or reconstruction improvements without evaluation.
+- Real-time performance, generalization across rooms, or production readiness.
 
-I built an end-to-end computer-vision prototype for turning a room video into a semantically
-organized 3D scene. The system uses camera registration and Gaussian Splatting for appearance,
-Grounding DINO and SAM 2.1 for persistent object masks, multiview projection for semantic
-evidence, and a Three.js interface for inspection and non-destructive proxy edits. I also
-implemented a constrained Gaussian-training experiment and automated contract tests. The
-current version is a research prototype: object transforms affect semantic proxies, while
-Gaussian-level object editing remains future work.
-
-## Accurate talking points
-
-- Explain why all semantics share one room coordinate system.
-- Discuss temporal tracking, occlusion, uncertain labels, and multiview voting.
-- Show the synthetic demo and walk through object selection and saved edit state.
-- Describe the containment-loss experiment as an implemented method under evaluation.
-- Mention that the repository separates measurable results from proposed research.
-
-## Claims to avoid until evaluation is complete
-
-- Production-quality object removal or movement.
-- Accuracy improvements over a baseline.
-- Generalization beyond the evaluated rooms.
-- Real-time reconstruction.
-
+The Three.js viewer is preserved as unfinished experimental work, not as a resume achievement.
