@@ -31,8 +31,13 @@ def camera_intrinsics(frame: dict, transforms: dict, width: int, height: int) ->
     """Use the same focal-length fallbacks as the semantic-labeling notebook."""
     fx = frame.get("fl_x", transforms.get("fl_x"))
     fy = frame.get("fl_y", transforms.get("fl_y", fx))
-    cx = frame.get("cx", transforms.get("cx", width / 2))
-    cy = frame.get("cy", transforms.get("cy", height / 2))
+    # Intrinsics may be calibrated at the original image resolution.
+    source_width = float(frame.get("w", transforms.get("w", width)))
+    source_height = float(frame.get("h", transforms.get("h", height)))
+    if source_width <= 0 or source_height <= 0:
+        raise ValueError("Invalid camera calibration dimensions")
+    cx = frame.get("cx", transforms.get("cx", source_width / 2))
+    cy = frame.get("cy", transforms.get("cy", source_height / 2))
     if fx is None or fy is None:
         angle = frame.get("camera_angle_x", transforms.get("camera_angle_x"))
         if angle is None:
