@@ -57,6 +57,37 @@ pip install -r requirements-object-splat.txt
 
 Install a compatible CUDA-enabled PyTorch build first. The object-splat environment targets Python 3.11/3.12, NumPy 1.26.4 and Nerfstudio 1.1.5; SAM 2.1 requires its upstream repository and weights. Exact compatibility depends on the GPU/runtime.
 
+## First measurable evaluation step
+
+A standalone mask-scoring command now compares **aligned predicted and reference PNG masks**
+for the same object and camera views. It reports per-view IoU, precision, recall, leakage,
+and false positives when an object is absent. This is a 2D evaluation utility, **not** a
+validated result for the full 3D pipeline.
+
+```bash
+pip install Pillow
+python -m pipelines.mask_evaluation \
+  --pred-dir predicted \
+  --reference-dir reference \
+  --output-dir results/mask_eval
+```
+
+See [the input contract and caveats](research/MASK_EVALUATION.md). No evaluation
+numbers should be reported until reference masks and actual predictions are supplied.
+
+## Held-out Gaussian projection diagnostic
+
+After the semantic-labeling notebook exports `splat_labeled.ply`, an optional
+diagnostic projects the labeled Gaussian **centers** into registered camera
+views and compares them with manually curated class-level reference masks.
+It is a sparse center projection, **not** a full Gaussian alpha-rendered
+segmentation benchmark. The optional cell in `pipeline.ipynb` runs this
+check without a separate repository checkout in Colab.
+
+See [the diagnostic instructions](research/GAUSSIAN_DIAGNOSTIC.md) for the
+reference manifest, CLI and limitations. Do not claim quantitative
+Gaussian object-isolation improvements from center-projection scores.
+
 ## Tests
 
 Fast tests exercise contracts and selected behaviors without downloading the full GPU model stack:
