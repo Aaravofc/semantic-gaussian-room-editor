@@ -75,6 +75,19 @@ python -m pipelines.mask_evaluation \
 See [the input contract and caveats](research/MASK_EVALUATION.md). No evaluation
 numbers should be reported until reference masks and actual predictions are supplied.
 
+## Held-out Gaussian projection diagnostic
+
+After the semantic-labeling notebook exports `splat_labeled.ply`, an optional
+diagnostic projects the labeled Gaussian **centers** into registered camera
+views and compares them with manually curated class-level reference masks.
+It is a sparse center projection, **not** a full Gaussian alpha-rendered
+segmentation benchmark. The optional cell in `pipeline.ipynb` runs this
+check without a separate repository checkout in Colab.
+
+See [the diagnostic instructions](research/GAUSSIAN_DIAGNOSTIC.md) for the
+reference manifest, CLI and limitations. Do not claim quantitative
+Gaussian object-isolation improvements from center-projection scores.
+
 ## Tests
 
 Fast tests exercise contracts and selected behaviors without downloading the full GPU model stack:
