@@ -50,6 +50,13 @@ class GaussianDiagnosticTests(unittest.TestCase):
         )
         self.assertTrue(bool(mask[2, 2]))
 
+    def test_calibration_rescaling(self):
+        fx, fy, cx, cy = camera_intrinsics(
+            {}, {"fl_x": 8, "fl_y": 6, "cx": 4, "cy": 3, "w": 8, "h": 6},
+            4, 3,
+        )
+        self.assertEqual((fx, fy, cx, cy), (4.0, 3.0, 2.0, 1.5))
+
     def test_out_of_view_and_behind(self):
         mask = center_projection_mask(
             [[0, 0, 2], [100, 0, -1]], [3, 3], 3,
