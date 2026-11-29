@@ -196,8 +196,11 @@ def evaluate_projection(
         )
         # Class-level center projection, not an opacity-composited Gaussian render.
         score = score_binary_masks(predicted, ground_truth)
+        reference_sha = hashlib.sha256(
+            f"{height}x{width}:".encode() + np.asarray(ground_truth, dtype=np.uint8).tobytes()
+        ).hexdigest()
         per_view.append({"view": f"{frame_key}:class_{label}", "frame_key": frame_key,
-                         "label_id": label, **score})
+                         "label_id": label, "reference_sha256": reference_sha, **score})
         file_name = f"{frame_key}_class_{label}.png"
         Image.fromarray((predicted * 255).astype(np.uint8), "L").save(output_dir / file_name)
 
