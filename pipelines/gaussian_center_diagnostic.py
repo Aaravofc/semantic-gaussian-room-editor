@@ -42,9 +42,10 @@ def camera_intrinsics(frame: dict, transforms: dict, width: int, height: int) ->
         angle = frame.get("camera_angle_x", transforms.get("camera_angle_x"))
         if angle is None:
             raise ValueError("Camera needs fl_x/fl_y or camera_angle_x")
-        fx = (width / 2) / math.tan(float(angle) / 2)
+        fx = (source_width / 2) / math.tan(float(angle) / 2)
         fy = fx
-    values = tuple(float(x) for x in (fx, fy, cx, cy))
+    sx, sy = width / source_width, height / source_height
+    values = tuple(float(x) for x in (fx * sx, fy * sy, float(cx) * sx, float(cy) * sy))
     if not all(math.isfinite(x) for x in values) or values[0] <= 0 or values[1] <= 0:
         raise ValueError("Invalid camera intrinsics")
     return values
