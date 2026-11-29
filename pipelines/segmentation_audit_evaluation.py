@@ -51,7 +51,13 @@ def evaluate_audit_inventory(
             else [[False] * len(reference[0]) for _ in range(len(reference))]
         )
         result = score_binary_masks(predicted, reference)
-        results.append({"frame_key": key[0], "track_id": key[1], **result})
+        height, width = len(reference), len(reference[0])
+        digest = hashlib.sha256(
+            f"{height}x{width}:".encode()
+            + bytes(int(bool(value)) for row in reference for value in row)
+        ).hexdigest()
+        results.append({"frame_key": key[0], "track_id": key[1],
+                        "reference_sha256": digest, **result})
 
     if not results:
         raise ValueError("Reference manifest must contain at least one entry")
