@@ -41,7 +41,7 @@ def embedded_evaluation_support() -> str:
             f"sys.modules[{name!r}] = _module",
             f"exec({source!r}, _module.__dict__)",
         ])
-    return "\\n".join(lines) + "\\n"
+    return "\n".join(lines) + "\n"
 
 
 def markdown(source: str, cell_id: str) -> dict:
