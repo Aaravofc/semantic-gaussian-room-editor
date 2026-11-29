@@ -10,6 +10,7 @@ Dependencies for the command-line interface: numpy, plyfile, Pillow.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import re
