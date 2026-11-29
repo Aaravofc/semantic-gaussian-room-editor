@@ -38,6 +38,19 @@ class ComparisonTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "foreground size differs"):
             paired_comparison(report(reference_pixels=2), report(reference_pixels=3))
 
+    def test_reference_fingerprint_mismatch_rejected(self):
+        baseline, experiment = report(), report()
+        baseline["per_view"][0]["reference_sha256"] = "a" * 64
+        experiment["per_view"][0]["reference_sha256"] = "b" * 64
+        with self.assertRaisesRegex(ValueError, "fingerprint differs"):
+            paired_comparison(baseline, experiment)
+
+    def test_missing_reference_fingerprint_rejected(self):
+        baseline, experiment = report(), report()
+        baseline["per_view"][0]["reference_sha256"] = "a" * 64
+        with self.assertRaisesRegex(ValueError, "fingerprint missing"):
+            paired_comparison(baseline, experiment)
+
     def test_empty_report_rejected(self):
         with self.assertRaisesRegex(ValueError, "nonempty"):
             paired_comparison({"per_view": []}, report())
