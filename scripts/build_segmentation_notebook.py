@@ -21,6 +21,29 @@ def embedded_pipeline_source() -> str:
     return source.split(entrypoint, 1)[0].rstrip() + "\n"
 
 
+def embedded_evaluation_support() -> str:
+    """Register small local evaluation modules in self-contained Colab runtime."""
+    modules = [
+        ("pipelines.mask_evaluation", ROOT / "pipelines" / "mask_evaluation.py"),
+        ("pipelines.segmentation_audit_evaluation", ROOT / "pipelines" / "segmentation_audit_evaluation.py"),
+    ]
+    lines = [
+        "import sys",
+        "import types",
+        "_package = sys.modules.setdefault('pipelines', types.ModuleType('pipelines'))",
+        "_package.__path__ = []",
+    ]
+    for name, path in modules:
+        source = path.read_text(encoding="utf-8")
+        lines.extend([
+            f"_module = types.ModuleType({name!r})",
+            f"_module.__package__ = 'pipelines'",
+            f"sys.modules[{name!r}] = _module",
+            f"exec({source!r}, _module.__dict__)",
+        ])
+    return "\\n".join(lines) + "\\n"
+
+
 def markdown(source: str, cell_id: str) -> dict:
     return {
         "cell_type": "markdown",
@@ -92,6 +115,7 @@ data already stored under `PROJECT_ROOT` in Google Drive.
         """,
         "embedded-heading",
     ),
+    code(embedded_evaluation_support(), "embedded-evaluation-support"),
     code(embedded_pipeline_source(), "embedded-pipeline"),
     markdown(
         """
