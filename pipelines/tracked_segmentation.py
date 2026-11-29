@@ -47,6 +47,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "resume": True,
     "force_stage": False,
     "prune_stale_outputs_after_audit": True,
+    # Optional manually verified (frame_key, track_id) masks; no automatic benchmark claims.
+    "evaluation_reference_manifest": None,
     "max_frames": None,
     "grounding_dino_model_id": "IDEA-Research/grounding-dino-base",
     "grounding_dino_text_threshold": 0.25,
@@ -3537,6 +3539,17 @@ def run_audit(config: dict[str, Any], paths: dict[str, Path]) -> dict[str, Any]:
         "mask_inventory": str(paths["report_dir"] / "accepted_mask_inventory.csv"),
         "stale_output_cleanup": cleanup_summary,
     }
+    reference_manifest = config.get("evaluation_reference_manifest")
+    if reference_manifest and not errors:
+        from pipelines.segmentation_audit_evaluation import evaluate_from_manifest
+
+        evaluation = evaluate_from_manifest(inventory_rows, Path(reference_manifest))
+        write_json(paths["report_dir"] / "audited_mask_evaluation.json", evaluation)
+        summary["supervised_mask_evaluation"] = {
+            "report": str(paths["report_dir"] / "audited_mask_evaluation.json"),
+            "summary": evaluation["summary"],
+            "scope": "tracked 2D masks, not 3D Gaussian semantics",
+        }
     write_json(paths["report_dir"] / "segmentation_audit_summary.json", summary)
     logger.info(
         "Audit complete: %d accepted masks, %d errors, %d warnings",
