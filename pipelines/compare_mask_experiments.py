@@ -46,9 +46,14 @@ def paired_comparison(baseline: dict, experiment: dict) -> dict:
         old, new = a[key], b[key]
         if old["reference_present"] != new["reference_present"]:
             raise ValueError(f"Reference presence differs for {key}")
-        # Reference support must match to ensure the same test annotation.
+        # Matching areas alone do not prove the annotation is identical.
         if (old["tp"] + old["fn"]) != (new["tp"] + new["fn"]):
             raise ValueError(f"Reference foreground size differs for {key}")
+        old_hash, new_hash = old.get("reference_sha256"), new.get("reference_sha256")
+        if (old_hash is None) != (new_hash is None):
+            raise ValueError(f"Reference fingerprint missing from one report for {key}")
+        if old_hash is not None and old_hash != new_hash:
+            raise ValueError(f"Reference mask fingerprint differs for {key}")
 
         changes = {}
         for metric in metrics:
