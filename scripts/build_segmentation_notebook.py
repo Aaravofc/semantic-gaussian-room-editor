@@ -145,6 +145,8 @@ PROJECT_ROOT = Path('/content/drive/MyDrive/room-model-project')
 SCAN_ID = 'scan_001'
 MAX_FRAMES = None
 DETECTION_KEYFRAME_STRIDE = 8
+# Optional JSON manifest of manually verified masks, or None to skip scoring.
+EVALUATION_REFERENCE_MANIFEST = None
 
 if not PROJECT_ROOT.exists():
     raise FileNotFoundError(f'Missing Google Drive project root: {PROJECT_ROOT}')
@@ -158,6 +160,7 @@ CONFIG.update({
     'scan_id': SCAN_ID,
     'max_frames': MAX_FRAMES,
     'detection_keyframe_stride': DETECTION_KEYFRAME_STRIDE,
+    'evaluation_reference_manifest': EVALUATION_REFERENCE_MANIFEST,
     'resume': True,
     'force_stage': False,
     'prune_stale_outputs_after_audit': True,
