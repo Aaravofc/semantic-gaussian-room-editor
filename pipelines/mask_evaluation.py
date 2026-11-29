@@ -10,6 +10,7 @@ needed to read PNG images in the command-line workflow.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import csv
 import json
 from pathlib import Path
