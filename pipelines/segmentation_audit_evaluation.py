@@ -7,6 +7,7 @@ This evaluates 2D tracking masks only, not projected Gaussian semantics.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Callable
